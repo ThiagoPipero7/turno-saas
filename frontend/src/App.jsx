@@ -1,7 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Login from './pages/Login';
+import Register from './pages/Register';
 import Booking from './pages/Booking';
+import Admin from './pages/Admin';
 
 // Componente para proteger rutas privadas: si no hay token, redirige a /login
 function PrivateRoute({ children }) {
@@ -15,7 +17,11 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          {/* Rutas públicas */}
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+
+          {/* Ruta privada principal: reservas */}
           <Route
             path="/"
             element={
@@ -24,6 +30,18 @@ export default function App() {
               </PrivateRoute>
             }
           />
+
+          {/* Ruta privada: panel de administración */}
+          <Route
+            path="/admin"
+            element={
+              <PrivateRoute>
+                <Admin />
+              </PrivateRoute>
+            }
+          />
+
+          {/* Cualquier otra URL desconocida redirige a la raíz */}
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </BrowserRouter>
