@@ -5,43 +5,35 @@ import { useAuth } from '../context/AuthContext';
 
 export default function Admin() {
   const { user, logout } = useAuth();
-
-  // Pestaña activa: 'services' o 'professionals'
   const [activeTab, setActiveTab] = useState('services');
-
-  // Datos traídos del backend
   const [services, setServices] = useState([]);
   const [professionals, setProfessionals] = useState([]);
-
-  // Mensajes de feedback
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  // --- Estados del formulario: Crear Servicio ---
+  // Estados: Crear Servicio
   const [srvName, setSrvName] = useState('');
   const [srvDescription, setSrvDescription] = useState('');
   const [srvDuration, setSrvDuration] = useState(30);
   const [srvPrice, setSrvPrice] = useState('');
 
-  // --- Estados del formulario: Crear Profesional ---
+  // Estados: Crear Profesional
   const [profUserId, setProfUserId] = useState('');
   const [profSpecialty, setProfSpecialty] = useState('');
   const [profBio, setProfBio] = useState('');
 
-  // --- Estados del formulario: Asignar Servicio a Profesional ---
+  // Estados: Asignar Servicio
   const [assignProfId, setAssignProfId] = useState('');
   const [assignServiceId, setAssignServiceId] = useState('');
 
-  // --- Estados del formulario: Agregar Horario Laboral ---
+  // Estados: Agregar Horario
   const [schedProfId, setSchedProfId] = useState('');
-  const [schedDay, setSchedDay] = useState(0); // 0 = Lunes ... 6 = Domingo
+  const [schedDay, setSchedDay] = useState(0);
   const [schedStart, setSchedStart] = useState('09:00');
   const [schedEnd, setSchedEnd] = useState('18:00');
 
-  // Nombres de los días para mostrar en el selector de horarios
   const dayNames = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
-  // Carga inicial de servicios y profesionales
   const loadData = async () => {
     try {
       const [srvRes, profRes] = await Promise.all([
@@ -59,13 +51,11 @@ export default function Admin() {
     loadData();
   }, []);
 
-  // Limpia mensajes antes de ejecutar una nueva acción
   const resetFeedback = () => {
     setMessage('');
     setError('');
   };
 
-  // Crear un nuevo servicio (POST /services/)
   const handleCreateService = async (e) => {
     e.preventDefault();
     resetFeedback();
@@ -87,7 +77,6 @@ export default function Admin() {
     }
   };
 
-  // Eliminar un servicio existente (DELETE /services/{id})
   const handleDeleteService = async (id) => {
     resetFeedback();
     try {
@@ -99,7 +88,6 @@ export default function Admin() {
     }
   };
 
-  // Crear un nuevo profesional (POST /professionals/)
   const handleCreateProfessional = async (e) => {
     e.preventDefault();
     resetFeedback();
@@ -119,7 +107,6 @@ export default function Admin() {
     }
   };
 
-  // Asignar un servicio a un profesional (POST /professionals/{prof_id}/services/{service_id})
   const handleAssignService = async (e) => {
     e.preventDefault();
     resetFeedback();
@@ -133,7 +120,6 @@ export default function Admin() {
     }
   };
 
-  // Agregar un horario laboral a un profesional (POST /professionals/{prof_id}/schedules)
   const handleAddSchedule = async (e) => {
     e.preventDefault();
     resetFeedback();
@@ -150,86 +136,61 @@ export default function Admin() {
   };
 
   return (
-    <div style={{ maxWidth: '900px', margin: '2rem auto', padding: '0 1rem', fontFamily: 'sans-serif' }}>
-      {/* Cabecera del panel */}
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', borderBottom: '1px solid #ddd', paddingBottom: '1rem' }}>
+    <div className="container">
+      <header className="page-header">
         <div>
-          <h2 style={{ margin: 0 }}>Panel de Admin</h2>
-          <small style={{ color: '#aaa' }}>Conectado como {user?.full_name || user?.email}</small>
+          <h1 className="page-title">Panel de Admin</h1>
+          <p className="page-subtitle">Conectado como {user?.full_name || user?.email}</p>
         </div>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <Link to="/" style={{ padding: '0.5rem 1rem', textDecoration: 'none', border: '1px solid #888', borderRadius: '4px', color: 'inherit' }}>
-            Volver a Turnos
-          </Link>
-          <button onClick={logout} style={{ padding: '0.5rem 1rem', cursor: 'pointer' }}>
-            Cerrar sesión
-          </button>
+        <div className="header-actions">
+          <Link to="/" className="btn btn-secondary">Volver a Turnos</Link>
+          <button onClick={logout} className="btn btn-secondary">Cerrar sesión</button>
         </div>
       </header>
 
-      {/* Mensajes de éxito o error */}
-      {message && <p style={{ color: 'green', background: '#e8f5e9', padding: '0.75rem', borderRadius: '6px' }}>{message}</p>}
-      {error && <p style={{ color: '#b71c1c', background: '#ffebee', padding: '0.75rem', borderRadius: '6px' }}>{error}</p>}
+      {message && <div className="alert alert-success">{message}</div>}
+      {error && <div className="alert alert-error">{error}</div>}
 
-      {/* Selector de pestañas */}
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
+      <div className="tabs">
         <button
           onClick={() => { setActiveTab('services'); resetFeedback(); }}
-          style={{
-            padding: '0.6rem 1.2rem',
-            cursor: 'pointer',
-            background: activeTab === 'services' ? '#1976d2' : '#333',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '6px',
-          }}
+          className={`btn ${activeTab === 'services' ? 'btn-primary' : 'btn-secondary'}`}
         >
           Servicios
         </button>
         <button
           onClick={() => { setActiveTab('professionals'); resetFeedback(); }}
-          style={{
-            padding: '0.6rem 1.2rem',
-            cursor: 'pointer',
-            background: activeTab === 'professionals' ? '#1976d2' : '#333',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '6px',
-          }}
+          className={`btn ${activeTab === 'professionals' ? 'btn-primary' : 'btn-secondary'}`}
         >
           Profesionales
         </button>
       </div>
 
-      {/* ================== PESTAÑA: SERVICIOS ================== */}
       {activeTab === 'services' && (
         <div>
-          <section style={{ marginBottom: '2rem', padding: '1.5rem', border: '1px solid #555', borderRadius: '8px' }}>
-            <h3>Nuevo Servicio</h3>
-            <form onSubmit={handleCreateService} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <section className="card">
+            <h2 className="card-title">Nuevo Servicio</h2>
+            <form onSubmit={handleCreateService} className="form-stack">
               <input
                 type="text"
                 placeholder="Nombre del servicio (ej: Corte de pelo)"
                 value={srvName}
                 onChange={(e) => setSrvName(e.target.value)}
                 required
-                style={{ padding: '0.5rem' }}
               />
               <input
                 type="text"
                 placeholder="Descripción (opcional)"
                 value={srvDescription}
                 onChange={(e) => setSrvDescription(e.target.value)}
-                style={{ padding: '0.5rem' }}
               />
-              <div style={{ display: 'flex', gap: '1rem' }}>
+              <div className="form-row">
                 <input
                   type="number"
                   placeholder="Duración (min)"
                   value={srvDuration}
                   onChange={(e) => setSrvDuration(e.target.value)}
                   required
-                  style={{ padding: '0.5rem', flex: 1 }}
                 />
                 <input
                   type="number"
@@ -238,31 +199,28 @@ export default function Admin() {
                   value={srvPrice}
                   onChange={(e) => setSrvPrice(e.target.value)}
                   required
-                  style={{ padding: '0.5rem', flex: 1 }}
                 />
               </div>
-              <button type="submit" style={{ padding: '0.75rem', background: '#1976d2', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
-                Crear Servicio
-              </button>
+              <button type="submit" className="btn btn-primary btn-full">Crear Servicio</button>
             </form>
           </section>
 
           <section>
-            <h3>Servicios actuales</h3>
+            <h2 className="card-title">Servicios actuales</h2>
             {services.length === 0 ? (
-              <p>No hay servicios cargados.</p>
+              <p className="page-subtitle">No hay servicios cargados.</p>
             ) : (
-              <ul style={{ listStyle: 'none', padding: 0 }}>
+              <ul className="item-list">
                 {services.map((s) => (
-                  <li key={s.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', marginBottom: '0.5rem', border: '1px solid #555', borderRadius: '6px' }}>
+                  <li key={s.id} className="item-card">
                     <div>
-                      <strong>#{s.id} — {s.name}</strong> ({s.duration_minutes} min - ${s.price})
-                      {s.description && <div style={{ fontSize: '0.9rem', color: '#aaa' }}>{s.description}</div>}
+                      <strong>#{s.id} — {s.name}</strong>
+                      <div className="item-meta">
+                        {s.duration_minutes} min · ${s.price}
+                        {s.description ? ` — ${s.description}` : ''}
+                      </div>
                     </div>
-                    <button
-                      onClick={() => handleDeleteService(s.id)}
-                      style={{ padding: '0.4rem 0.8rem', background: '#d32f2f', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-                    >
+                    <button onClick={() => handleDeleteService(s.id)} className="btn btn-danger">
                       Eliminar
                     </button>
                   </li>
@@ -273,20 +231,17 @@ export default function Admin() {
         </div>
       )}
 
-      {/* ================== PESTAÑA: PROFESIONALES ================== */}
       {activeTab === 'professionals' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          {/* Formulario 1: Crear profesional */}
-          <section style={{ padding: '1.5rem', border: '1px solid #555', borderRadius: '8px' }}>
-            <h3>Nuevo Profesional</h3>
-            <form onSubmit={handleCreateProfessional} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <div>
+          <section className="card">
+            <h2 className="card-title">Nuevo Profesional</h2>
+            <form onSubmit={handleCreateProfessional} className="form-stack">
               <input
                 type="number"
                 placeholder="User ID (ID del usuario en la BD)"
                 value={profUserId}
                 onChange={(e) => setProfUserId(e.target.value)}
                 required
-                style={{ padding: '0.5rem' }}
               />
               <input
                 type="text"
@@ -294,84 +249,74 @@ export default function Admin() {
                 value={profSpecialty}
                 onChange={(e) => setProfSpecialty(e.target.value)}
                 required
-                style={{ padding: '0.5rem' }}
               />
               <input
                 type="text"
                 placeholder="Bio (opcional)"
                 value={profBio}
                 onChange={(e) => setProfBio(e.target.value)}
-                style={{ padding: '0.5rem' }}
               />
-              <button type="submit" style={{ padding: '0.75rem', background: '#1976d2', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
-                Crear Profesional
-              </button>
+              <button type="submit" className="btn btn-primary btn-full">Crear Profesional</button>
             </form>
           </section>
 
-          {/* Formulario 2: Asignar servicio a profesional */}
-          <section style={{ padding: '1.5rem', border: '1px solid #555', borderRadius: '8px' }}>
-            <h3>Asignar Servicio a Profesional</h3>
-            <form onSubmit={handleAssignService} style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <select value={assignProfId} onChange={(e) => setAssignProfId(e.target.value)} required style={{ padding: '0.5rem', flex: 1 }}>
+          <section className="card">
+            <h2 className="card-title">Asignar Servicio a Profesional</h2>
+            <form onSubmit={handleAssignService} className="form-row">
+              <select value={assignProfId} onChange={(e) => setAssignProfId(e.target.value)} required>
                 <option value="">-- Elegí un profesional --</option>
                 {professionals.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    #{p.id} — {p.specialty}
-                  </option>
+                  <option key={p.id} value={p.id}>#{p.id} — {p.specialty}</option>
                 ))}
               </select>
-              <select value={assignServiceId} onChange={(e) => setAssignServiceId(e.target.value)} required style={{ padding: '0.5rem', flex: 1 }}>
+              <select value={assignServiceId} onChange={(e) => setAssignServiceId(e.target.value)} required>
                 <option value="">-- Elegí un servicio --</option>
                 {services.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    #{s.id} — {s.name}
-                  </option>
+                  <option key={s.id} value={s.id}>#{s.id} — {s.name}</option>
                 ))}
               </select>
-              <button type="submit" style={{ padding: '0.5rem 1.2rem', background: '#1976d2', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
-                Asignar
-              </button>
+              <button type="submit" className="btn btn-primary" style={{ flex: '0 0 auto' }}>Asignar</button>
             </form>
           </section>
 
-          {/* Formulario 3: Agregar horario laboral */}
-          <section style={{ padding: '1.5rem', border: '1px solid #555', borderRadius: '8px' }}>
-            <h3>Agregar Horario Laboral</h3>
-            <form onSubmit={handleAddSchedule} style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-              <select value={schedProfId} onChange={(e) => setSchedProfId(e.target.value)} required style={{ padding: '0.5rem', flex: 1 }}>
-                <option value="">-- Elegí un profesional --</option>
-                {professionals.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    #{p.id} — {p.specialty}
-                  </option>
-                ))}
-              </select>
-              <select value={schedDay} onChange={(e) => setSchedDay(e.target.value)} style={{ padding: '0.5rem' }}>
-                {dayNames.map((day, idx) => (
-                  <option key={idx} value={idx}>{day}</option>
-                ))}
-              </select>
-              <input type="time" value={schedStart} onChange={(e) => setSchedStart(e.target.value)} required style={{ padding: '0.5rem' }} />
-              <span>a</span>
-              <input type="time" value={schedEnd} onChange={(e) => setSchedEnd(e.target.value)} required style={{ padding: '0.5rem' }} />
-              <button type="submit" style={{ padding: '0.5rem 1.2rem', background: '#1976d2', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
-                Guardar Horario
-              </button>
+          <section className="card">
+            <h2 className="card-title">Agregar Horario Laboral</h2>
+            <form onSubmit={handleAddSchedule} className="form-stack">
+              <div className="form-row">
+                <select value={schedProfId} onChange={(e) => setSchedProfId(e.target.value)} required>
+                  <option value="">-- Elegí un profesional --</option>
+                  {professionals.map((p) => (
+                    <option key={p.id} value={p.id}>#{p.id} — {p.specialty}</option>
+                  ))}
+                </select>
+                <select value={schedDay} onChange={(e) => setSchedDay(e.target.value)}>
+                  {dayNames.map((day, idx) => (
+                    <option key={idx} value={idx}>{day}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-row">
+                <input type="time" value={schedStart} onChange={(e) => setSchedStart(e.target.value)} required />
+                <input type="time" value={schedEnd} onChange={(e) => setSchedEnd(e.target.value)} required />
+                <button type="submit" className="btn btn-primary" style={{ flex: '0 0 auto' }}>Guardar Horario</button>
+              </div>
             </form>
           </section>
 
-          {/* Listado de profesionales actuales */}
           <section>
-            <h3>Profesionales actuales</h3>
+            <h2 className="card-title">Profesionales actuales</h2>
             {professionals.length === 0 ? (
-              <p>No hay profesionales cargados.</p>
+              <p className="page-subtitle">No hay profesionales cargados.</p>
             ) : (
-              <ul style={{ listStyle: 'none', padding: 0 }}>
+              <ul className="item-list">
                 {professionals.map((p) => (
-                  <li key={p.id} style={{ padding: '1rem', marginBottom: '0.5rem', border: '1px solid #555', borderRadius: '6px' }}>
-                    <strong>#{p.id} — {p.specialty}</strong> (User ID: {p.user_id})
-                    {p.bio && <div style={{ fontSize: '0.9rem', color: '#aaa' }}>{p.bio}</div>}
+                  <li key={p.id} className="item-card">
+                    <div>
+                      <strong>#{p.id} — {p.specialty}</strong>
+                      <div className="item-meta">
+                        User ID: {p.user_id}{p.bio ? ` — ${p.bio}` : ''}
+                      </div>
+                    </div>
                   </li>
                 ))}
               </ul>

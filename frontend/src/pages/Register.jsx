@@ -1,113 +1,108 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../api/client';
+import { useAuth } from '../context/AuthContext';
 
 export default function Register() {
-  // Hook de React Router para redirigir al usuario después del registro
-  const navigate = useNavigate();
-
-  // Estados locales para los campos del formulario
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-
-  // Estados para feedback visual (mensaje de error y botón de carga)
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  // Envía los datos al backend para crear el usuario nuevo
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
   const handleSubmit = async (e) => {
-    e.preventDefault(); // Evita que el navegador recargue la página
-    setError('');       // Limpia cualquier error anterior
-    setLoading(true);   // Deshabilita el botón mientras responde la API
-
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
     try {
-      // Llama al endpoint de registro enviando los campos que espera FastAPI
       await api.post('/auth/register', {
         full_name: fullName,
         email,
+        phone: phone || null,
         password,
       });
-
-      // Si todo salió bien, redirige a la pantalla de login
-      navigate('/login');
+      // Inicia sesión automáticamente después de registrarse
+      const loginRes = await api.post('/auth/login', { email, password });
+      await login(loginRes.data.access_token);
+      navigate('/');
     } catch (err) {
-      // Muestra el detalle del error devuelto por el backend (o un mensaje genérico)
-      setError(
-        err.response?.data?.detail || 'No se pudo crear la cuenta. Verificá los datos.'
-      );
+      setError(err.response?.data?.detail || 'No se pudo completar el registro.');
     } finally {
-      // Vuelve a habilitar el botón sin importar si tuvo éxito o falló
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: '400px', margin: '4rem auto', padding: '2rem', border: '1px solid #ddd', borderRadius: '8px', fontFamily: 'sans-serif' }}>
-      <h2 style={{ textAlign: 'center', marginBottom: '1.5rem' }}>Crear Cuenta</h2>
-
-      {/* Formulario controlado por estado */}
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        {/* Campo: Nombre completo */}
-        <div>
-          <label>Nombre completo</label>
-          <input
-            type="text"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            required
-            style={{ width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
-          />
+    <div className="auth-wrapper">
+      <div className="auth-card">
+        <div style={{ marginBottom: '1.5rem' }}>
+          <h1 className="page-title">Crear cuenta</h1>
+          <p className="page-subtitle">Registrate para reservar tus turnos</p>
         </div>
 
-        {/* Campo: Email */}
-        <div>
-          <label>Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={{ width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
-          />
-        </div>
+        {error && <div className="alert alert-error">{error}</div>}
 
-        {/* Campo: Contraseña */}
-        <div>
-          <label>Contraseña</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            style={{ width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
-          />
-        </div>
+        <form onSubmit={handleSubmit} className="form-stack">
+          <div className="form-group">
+            <label htmlFor="fullName">Nombre completo</label>
+            <input
+              id="fullName"
+              type="text"
+              placeholder="Ej: Juan Pérez"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              required
+            />
+          </div>
 
-        {/* Mensaje de error si la petición falla */}
-        {error && <p style={{ color: '#d32f2f', margin: 0 }}>{error}</p>}
+          <div className="form-group">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              placeholder="tu@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
 
-        {/* Botón de envío */}
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            padding: '0.75rem',
-            background: '#1976d2',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '6px',
-            cursor: loading ? 'not-allowed' : 'pointer',
-          }}
-        >
-          {loading ? 'Registrando...' : 'Registrarse'}
-        </button>
-      </form>
+          <div className="form-group">
+            <label htmlFor="phone">Teléfono (opcional)</label>
+            <input
+              id="phone"
+              type="text"
+              placeholder="Ej: 341 555-1234"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </div>
 
-      {/* Enlace para volver al login si ya tiene cuenta */}
-      <p style={{ textAlign: 'center', marginTop: '1rem' }}>
-        ¿Ya tenés cuenta? <Link to="/login">Iniciar sesión</Link>
-      </p>
+          <div className="form-group">
+            <label htmlFor="password">Contraseña</label>
+            <input
+              id="password"
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          <button type="submit" disabled={submitting} className="btn btn-primary btn-full">
+            {submitting ? 'Creando cuenta...' : 'Registrarse'}
+          </button>
+        </form>
+
+        <p className="auth-footer">
+          ¿Ya tenés cuenta? <Link to="/login">Iniciá sesión</Link>
+        </p>
+      </div>
     </div>
   );
 }

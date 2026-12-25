@@ -1,91 +1,76 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
-  // Estados locales para los campos del formulario
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-
-  // Estados para feedback visual (mensaje de error y estado de envío)
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Función de login del contexto global y hook de navegación
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  // Maneja el envío del formulario de inicio de sesión
   const handleSubmit = async (e) => {
-    e.preventDefault(); // Evita que el navegador recargue la página
-    setError('');       // Limpia errores previos
-    setSubmitting(true); // Deshabilita el botón mientras responde el backend
-
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
     try {
-      // Llama al login del AuthContext (guarda el token y carga el usuario)
-      await login(email, password);
-      navigate('/'); // Si sale bien, redirige al inicio (reservas)
+      const res = await api.post('/auth/login', { email, password });
+      await login(res.data.access_token);
+      navigate('/');
     } catch (err) {
-      // Muestra el error del backend o un mensaje genérico si falla
-      setError(
-        err.response?.data?.detail || 'Email o contraseña incorrectos'
-      );
+      setError(err.response?.data?.detail || 'Credenciales incorrectas.');
     } finally {
-      // Vuelve a habilitar el botón sin importar el resultado
       setSubmitting(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: '400px', margin: '4rem auto', padding: '2rem', border: '1px solid #ddd', borderRadius: '8px', fontFamily: 'sans-serif' }}>
-      <h2 style={{ textAlign: 'center', marginBottom: '1.5rem' }}>Iniciar Sesión</h2>
-
-      {/* Formulario controlado de inicio de sesión */}
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        {/* Campo: Email */}
-        <div>
-          <label>Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={{ width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
-          />
+    <div className="auth-wrapper">
+      <div className="auth-card">
+        <div style={{ marginBottom: '1.5rem' }}>
+          <h1 className="page-title">Iniciar sesión</h1>
+          <p className="page-subtitle">Ingresá a tu cuenta de Turnos SaaS</p>
         </div>
 
-        {/* Campo: Contraseña */}
-        <div>
-          <label>Contraseña</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            style={{ width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
-          />
-        </div>
+        {error && <div className="alert alert-error">{error}</div>}
 
-        {/* Mensaje de error si falló el login */}
-        {error && <p style={{ color: '#d32f2f', margin: 0 }}>{error}</p>}
+        <form onSubmit={handleSubmit} className="form-stack">
+          <div className="form-group">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              placeholder="tu@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
 
-        {/* Botón de envío */}
-        <button
-          type="submit"
-          disabled={submitting}
-          style={{
-            padding: '0.75rem',
-            cursor: submitting ? 'not-allowed' : 'pointer',
-          }}
-        >
-          {submitting ? 'Ingresando...' : 'Ingresar'}
-        </button>
-      </form>
+          <div className="form-group">
+            <label htmlFor="password">Contraseña</label>
+            <input
+              id="password"
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
 
-      {/* Enlace para ir a la pantalla de registro */}
-      <p style={{ textAlign: 'center', marginTop: '1rem' }}>
-        ¿No tenés cuenta? <Link to="/register">Crear cuenta</Link>
-      </p>
+          <button type="submit" disabled={submitting} className="btn btn-primary btn-full">
+            {submitting ? 'Ingresando...' : 'Entrar'}
+          </button>
+        </form>
+
+        <p className="auth-footer">
+          ¿No tenés cuenta? <Link to="/register">Registrate</Link>
+        </p>
+      </div>
     </div>
   );
 }
