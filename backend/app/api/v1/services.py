@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db, get_current_user
+from app.api.deps import get_db, get_current_admin
 from app.models.service import Service
 from app.models.user import User
 from app.schemas.service import ServiceCreate, ServiceRead, ServiceUpdate
@@ -37,9 +37,9 @@ def get_service(service_id: int, db: Session = Depends(get_db)):
 def create_service(
     service_in: ServiceCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_admin: User = Depends(get_current_admin),
 ):
-    """Crea un nuevo servicio (requiere autenticación)."""
+    """Crea un nuevo servicio (solo admin)."""
     new_service = Service(**service_in.model_dump())
     db.add(new_service)
     db.commit()
@@ -52,9 +52,9 @@ def update_service(
     service_id: int,
     service_in: ServiceUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_admin: User = Depends(get_current_admin),
 ):
-    """Actualiza parcialmente un servicio (requiere autenticación)."""
+    """Actualiza parcialmente un servicio (solo admin)."""
     service = db.query(Service).filter(Service.id == service_id).first()
     if not service:
         raise HTTPException(
@@ -75,9 +75,9 @@ def update_service(
 def delete_service(
     service_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_admin: User = Depends(get_current_admin),
 ):
-    """Desactiva un servicio (borrado lógico, requiere autenticación)."""
+    """Desactiva un servicio (borrado lógico, solo admin)."""
     service = db.query(Service).filter(Service.id == service_id).first()
     if not service:
         raise HTTPException(

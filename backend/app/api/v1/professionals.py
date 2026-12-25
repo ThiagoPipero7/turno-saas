@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db, get_current_user
+from app.api.deps import get_db, get_current_admin
 from app.models.professional import Professional, WorkingSchedule
 from app.models.service import Service
 from app.models.user import User
@@ -31,9 +31,9 @@ def list_professionals(skip: int = 0, limit: int = 50, db: Session = Depends(get
 def create_professional(
     prof_in: ProfessionalCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_admin: User = Depends(get_current_admin),
 ):
-    """Da de alta un profesional asociado a un usuario existente."""
+    """Da de alta un profesional asociado a un usuario existente (solo admin)."""
     user = db.query(User).filter(User.id == prof_in.user_id).first()
     if not user:
         raise HTTPException(
@@ -68,9 +68,9 @@ def add_working_schedule(
     professional_id: int,
     schedule_in: WorkingScheduleCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_admin: User = Depends(get_current_admin),
 ):
-    """Agrega un horario de atención a un profesional."""
+    """Agrega un horario de atención a un profesional (solo admin)."""
     prof = db.query(Professional).filter(Professional.id == professional_id).first()
     if not prof:
         raise HTTPException(
@@ -108,9 +108,9 @@ def assign_service_to_professional(
     professional_id: int,
     service_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_admin: User = Depends(get_current_admin),
 ):
-    """Asocia un servicio existente a un profesional."""
+    """Asocia un servicio existente a un profesional (solo admin)."""
     prof = db.query(Professional).filter(Professional.id == professional_id).first()
     if not prof:
         raise HTTPException(
