@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
@@ -119,7 +120,24 @@ export default function Booking() {
     <div style={{ maxWidth: '800px', margin: '2rem auto', padding: '0 1rem', fontFamily: 'sans-serif' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', borderBottom: '1px solid #ddd', paddingBottom: '1rem' }}>
         <h2>Turnos SaaS — Hola, {user?.full_name || user?.email}</h2>
-        <button onClick={logout} style={{ padding: '0.5rem 1rem', cursor: 'pointer' }}>Cerrar sesión</button>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+          {/* Mostrar enlace al Panel Admin únicamente si el usuario tiene rol admin */}
+          {user?.role === 'admin' && (
+            <Link
+              to="/admin"
+              style={{
+                padding: '0.5rem 1rem',
+                textDecoration: 'none',
+                border: '1px solid #888',
+                borderRadius: '4px',
+                color: 'inherit',
+              }}
+            >
+              Panel Admin
+            </Link>
+          )}
+          <button onClick={logout} style={{ padding: '0.5rem 1rem', cursor: 'pointer' }}>Cerrar sesión</button>
+        </div>
       </header>
 
       {message && <p style={{ color: 'green', background: '#e8f5e9', padding: '0.75rem', borderRadius: '6px' }}>{message}</p>}
