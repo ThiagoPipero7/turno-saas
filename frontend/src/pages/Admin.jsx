@@ -8,6 +8,7 @@ export default function Admin() {
   const [activeTab, setActiveTab] = useState('services');
   const [services, setServices] = useState([]);
   const [professionals, setProfessionals] = useState([]);
+  const [appointments, setAppointments] = useState([]);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -36,12 +37,14 @@ export default function Admin() {
 
   const loadData = async () => {
     try {
-      const [srvRes, profRes] = await Promise.all([
+      const [srvRes, profRes, apptRes] = await Promise.all([
         api.get('/services/'),
         api.get('/professionals/'),
+        api.get('/appointments/'),
       ]);
       setServices(srvRes.data);
       setProfessionals(profRes.data);
+      setAppointments(apptRes.data);
     } catch (err) {
       setError('Error al cargar los datos del panel.');
     }
@@ -135,6 +138,17 @@ export default function Admin() {
     }
   };
 
+  const handleCancelAppointment = async (id) => {
+    resetFeedback();
+    try {
+      await api.patch(`/appointments/${id}/cancel`);
+      setMessage('Turno cancelado.');
+      await loadData();
+    } catch (err) {
+      setError(err.response?.data?.detail || 'No se pudo cancelar el turno.');
+    }
+  };
+
   return (
     <div className="container">
       <header className="page-header">
@@ -163,6 +177,12 @@ export default function Admin() {
           className={`btn ${activeTab === 'professionals' ? 'btn-primary' : 'btn-secondary'}`}
         >
           Profesionales
+        </button>
+        <button
+          onClick={() => { setActiveTab('appointments'); resetFeedback(); }}
+          className={`btn ${activeTab === 'appointments' ? 'btn-primary' : 'btn-secondary'}`}
+        >
+          Turnos ({appointments.length})
         </button>
       </div>
 
@@ -323,6 +343,34 @@ export default function Admin() {
             )}
           </section>
         </div>
+      )}
+
+      {activeTab === 'appointments' && (
+        <section>
+          <h2 className="card-title">Todos los turnos</h2>
+          {appointments.length === 0 ? (
+            <p className="page-subtitle">Todavía no hay turnos registrados.</p>
+          ) : (
+            <ul className="item-list">
+              {appointments.map((appt) => (
+                <li key={appt.id} className="item-card">
+                  <div>
+                    <strong>Turno #{appt.id}</strong> — {appt.start_datetime.replace('T', ' ').slice(0, 16)}
+                    <div className="item-meta">
+                      Estado: <strong>{appt.status}</strong> · Cliente ID: {appt.client_id} · Prof ID: {appt.professional_id} · Servicio ID: {appt.service_id}
+                      {appt.notes ? ` · ${appt.notes}` : ''}
+                    </div>
+                  </div>
+                  {appt.status !== 'cancelled' && (
+                    <button onClick={() => handleCancelAppointment(appt.id)} className="btn btn-danger">
+                      Cancelar
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
     </div>
   );

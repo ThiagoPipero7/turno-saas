@@ -2,15 +2,32 @@ from datetime import date, datetime, time, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db, get_current_user
+from app.api.deps import get_db, get_current_user, get_current_admin
 from app.models.appointment import Appointment, AppointmentStatus
 from app.models.professional import Professional, WorkingSchedule
 from app.models.service import Service
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.schemas.appointment import AppointmentCreate, AppointmentRead
 
 # Agrupamos todos los endpoints de turnos bajo /api/v1/appointments
 router = APIRouter(prefix="/appointments", tags=["Appointments"])
+
+
+@router.get("/", response_model=list[AppointmentRead])
+def list_all_appointments(
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(get_current_admin),
+):
+    """Lista todos los turnos del sistema ordenados por fecha (solo admin)."""
+    return (
+        db.query(Appointment)
+        .order_by(Appointment.start_datetime.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
 
 
 @router.get("/availability", response_model=list[time])
@@ -225,7 +242,7 @@ def cancel_appointment(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Cancela un turno perteneciente al usuario autenticado."""
+    """Cancela un turno perteneciente al usuario autenticado o cualquier turno si es admin."""
     # Buscamos el turno por su ID
     appt = db.query(Appointment).filter(Appointment.id == appointment_id).first()
     if not appt:
@@ -234,8 +251,8 @@ def cancel_appointment(
             detail="Turno no encontrado",
         )
 
-    # Control de autorización: solo el dueño del turno puede cancelarlo
-    if appt.client_id != current_user.id:
+    # Control de autorización: solo el dueño del turno o un admin pueden cancelarlo
+    if appt.client_id != current_user.id and current_user.role != UserRole.ADMIN:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="No tenés permiso para cancelar este turno",
