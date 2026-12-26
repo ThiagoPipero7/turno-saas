@@ -4,25 +4,51 @@ import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
+  // Estados para guardar los datos del formulario
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  // Estados para mostrar errores y deshabilitar el botón mientras envía
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Hook de autenticación para guardar la sesión y hook para redirigir
   const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    e.preventDefault(); // Evita que el navegador recargue la página al enviar el form
     setError('');
     setSubmitting(true);
+
     try {
-      const res = await api.post('/auth/login', { email, password });
+      // FastAPI espera los datos de login en formato x-www-form-urlencoded (estándar OAuth2)
+      const formData = new URLSearchParams();
+      formData.append('username', email);
+      formData.append('password', password);
+
+      const res = await api.post('/auth/login', formData, {
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+      });
+
+      // Guarda el token JWT en el contexto/localStorage y lleva al inicio
       await login(res.data.access_token);
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Credenciales incorrectas.');
+      // Manejo de errores: FastAPI devuelve un array de objetos en errores 422
+      // y un string en otros errores, así que lo convertimos siempre a texto plano
+      // para evitar que React rompa al intentar renderizar un objeto
+      const detail = err.response?.data?.detail;
+      const message = Array.isArray(detail)
+        ? detail.map((e) => e.msg).join(', ')
+        : typeof detail === 'string'
+        ? detail
+        : 'Credenciales incorrectas.';
+      setError(message);
     } finally {
+      // Pase lo que pase, vuelve a habilitar el botón
       setSubmitting(false);
     }
   };
@@ -35,6 +61,7 @@ export default function Login() {
           <p className="page-subtitle">Ingresá a tu cuenta de Turnos SaaS</p>
         </div>
 
+        {/* Muestra el mensaje de error solo si existe */}
         {error && <div className="alert alert-error">{error}</div>}
 
         <form onSubmit={handleSubmit} className="form-stack">
