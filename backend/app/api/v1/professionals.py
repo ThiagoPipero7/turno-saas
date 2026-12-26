@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_db, get_current_admin
 from app.models.professional import Professional, WorkingSchedule
@@ -17,14 +17,27 @@ router = APIRouter(prefix="/professionals", tags=["Professionals"])
 
 @router.get("/", response_model=list[ProfessionalRead])
 def list_professionals(skip: int = 0, limit: int = 50, db: Session = Depends(get_db)):
-    """Lista los profesionales activos (público)."""
-    return (
+    """Lista los profesionales activos junto con el nombre real del usuario (público)."""
+    profs = (
         db.query(Professional)
+        .options(joinedload(Professional.user))
         .filter(Professional.is_active == True)
         .offset(skip)
         .limit(limit)
         .all()
     )
+
+    return [
+        ProfessionalRead(
+            id=p.id,
+            user_id=p.user_id,
+            specialty=p.specialty,
+            bio=p.bio,
+            is_active=p.is_active,
+            full_name=p.user.full_name if p.user else None,
+        )
+        for p in profs
+    ]
 
 
 @router.post("/", response_model=ProfessionalRead, status_code=status.HTTP_201_CREATED)
@@ -56,7 +69,15 @@ def create_professional(
     db.add(prof)
     db.commit()
     db.refresh(prof)
-    return prof
+
+    return ProfessionalRead(
+        id=prof.id,
+        user_id=prof.user_id,
+        specialty=prof.specialty,
+        bio=prof.bio,
+        is_active=prof.is_active,
+        full_name=user.full_name,
+    )
 
 
 @router.post(
@@ -70,7 +91,7 @@ def add_working_schedule(
     db: Session = Depends(get_db),
     current_admin: User = Depends(get_current_admin),
 ):
-    """Agrega un horario de atención a un profesional (solo admin)."""
+    """Agrega o actualiza el horario de atención de un profesional para un día (solo admin)."""
     prof = db.query(Professional).filter(Professional.id == professional_id).first()
     if not prof:
         raise HTTPException(
@@ -83,6 +104,26 @@ def add_working_schedule(
             detail="La hora de inicio debe ser menor a la hora de fin",
         )
 
+    # Verifica si ya existe un horario para ese profesional y día (evita error uq_prof_day)
+    existing_schedule = (
+        db.query(WorkingSchedule)
+        .filter(
+            WorkingSchedule.professional_id == professional_id,
+            WorkingSchedule.day_of_week == schedule_in.day_of_week,
+        )
+        .first()
+    )
+
+    if existing_schedule:
+        # Actualiza la franja horaria existente en lugar de fallar
+        existing_schedule.start_time = schedule_in.start_time
+        existing_schedule.end_time = schedule_in.end_time
+        existing_schedule.is_active = True
+        db.commit()
+        db.refresh(existing_schedule)
+        return existing_schedule
+
+    # Si no existía, crea un nuevo registro de horario
     schedule = WorkingSchedule(
         professional_id=professional_id,
         **schedule_in.model_dump(),
