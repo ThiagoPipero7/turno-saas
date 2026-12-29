@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
@@ -12,7 +11,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Hook de autenticación para guardar la sesión y hook para redirigir
+  // Hook de autenticación para iniciar sesión y hook para redirigir
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -22,19 +21,8 @@ export default function Login() {
     setSubmitting(true);
 
     try {
-      // FastAPI espera los datos de login en formato x-www-form-urlencoded (estándar OAuth2)
-      const formData = new URLSearchParams();
-      formData.append('username', email);
-      formData.append('password', password);
-
-      const res = await api.post('/auth/login', formData, {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-      });
-
-      // Guarda el token JWT en el contexto/localStorage y lleva al inicio
-      await login(res.data.access_token);
+      // AuthContext ya se encarga de mandar form-data, guardar el token y pedir /auth/me
+      await login(email, password);
       navigate('/');
     } catch (err) {
       // Manejo de errores: FastAPI devuelve un array de objetos en errores 422

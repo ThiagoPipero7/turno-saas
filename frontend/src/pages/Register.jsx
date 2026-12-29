@@ -14,7 +14,7 @@ export default function Register() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Hook de autenticación para guardar la sesión y hook para redirigir
+  // Hook de autenticación para iniciar sesión y hook para redirigir
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -32,20 +32,8 @@ export default function Register() {
         password,
       });
 
-      // 2. Inicia sesión automáticamente después de registrarse.
-      // FastAPI espera los datos de login en formato x-www-form-urlencoded (estándar OAuth2)
-      const formData = new URLSearchParams();
-      formData.append('username', email);
-      formData.append('password', password);
-
-      const loginRes = await api.post('/auth/login', formData, {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-      });
-
-      // 3. Guarda el token JWT en el contexto/localStorage y lleva al inicio
-      await login(loginRes.data.access_token);
+      // 2. Inicia sesión automáticamente usando AuthContext (manda form-data y guarda el token)
+      await login(email, password);
       navigate('/');
     } catch (err) {
       // Manejo de errores: FastAPI devuelve un array de objetos en errores 422
