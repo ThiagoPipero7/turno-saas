@@ -21,13 +21,21 @@ def list_all_appointments(
     current_admin: User = Depends(get_current_admin),
 ):
     """Lista todos los turnos del sistema ordenados por fecha (solo admin)."""
-    return (
-        db.query(Appointment)
+    rows = (
+        db.query(Appointment, User.full_name)
+        .join(User, Appointment.client_id == User.id)
         .order_by(Appointment.start_datetime.desc())
         .offset(skip)
         .limit(limit)
         .all()
     )
+
+    result = []
+    for appt, full_name in rows:
+        item = AppointmentRead.model_validate(appt)
+        item.client_name = full_name
+        result.append(item)
+    return result
 
 
 @router.get("/availability", response_model=list[time])

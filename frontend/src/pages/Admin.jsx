@@ -450,7 +450,7 @@ export default function Admin() {
                       {getStatusBadge(appt.status)}
                     </div>
                     <div className="item-meta">
-                      {appt.start_datetime.replace('T', ' ').slice(0, 16)} · {getProfessionalName(appt.professional_id)} · Cliente #{appt.client_id}
+                      {appt.start_datetime.replace('T', ' ').slice(0, 16)} · {getProfessionalName(appt.professional_id)} · {appt.client_name || `Cliente #${appt.client_id}`}
                       {appt.notes ? ` · ${appt.notes}` : ''}
                     </div>
                   </div>

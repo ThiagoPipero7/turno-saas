@@ -45,18 +45,38 @@ def parse_booking_prompt(
 ):
     """Convierte una frase en lenguaje natural en filtros para reservar un turno."""
     services = db.query(Service).filter(Service.is_active == True).all()
-    professionals = db.query(Professional).filter(Professional.is_active == True).all()
+    professionals = (
+        db.query(Professional, User.full_name)
+        .join(User, Professional.user_id == User.id)
+        .filter(Professional.is_active == True)
+        .all()
+    )
 
-    services_ctx = [{"id": s.id, "name": s.name, "duration_minutes": s.duration_minutes} for s in services]
-    profs_ctx = [{"id": p.id, "specialty": p.specialty, "bio": p.bio} for p in professionals]
+    services_ctx = [
+        {"id": s.id, "name": s.name, "duration_minutes": s.duration_minutes}
+        for s in services
+    ]
+    profs_ctx = [
+        {
+            "id": p.id,
+            "name": full_name,
+            "specialty": p.specialty,
+            "bio": p.bio,
+        }
+        for p, full_name in professionals
+    ]
 
     today_str = date.today().isoformat()
     prompt = f"""
-Sos un asistente de reservas de turnos. Hoy es {today_str}.
+Sos un asistente de reservas de turnos para una barbería. Hoy es {today_str}.
 Servicios disponibles: {json.dumps(services_ctx, ensure_ascii=False)}
 Profesionales disponibles: {json.dumps(profs_ctx, ensure_ascii=False)}
 
 El usuario escribió: "{payload.prompt}"
+
+Reglas para "message":
+- Escribí una breve confirmación en español rioplatense con ortografía y tildes correctas.
+- Mencioná el nombre exacto del servicio y el nombre y apellido del profesional junto con su especialidad (ej: "Lucas Gómez (Master Barber)").
 
 Devolvé ÚNICAMENTE un JSON válido con esta estructura exacta:
 {{
@@ -108,16 +128,20 @@ def generate_admin_summary(
     ]
 
     prompt = f"""
-Sos un analista de negocios para un SaaS de turnos.
+Sos un analista de negocios para un SaaS de turnos de barbería.
 Analizá estos turnos (JSON): {json.dumps(rows, ensure_ascii=False)}
 
-Devolvé un resumen ejecutivo ultra conciso en español usando exactamente 4 líneas (empezando cada línea con "• ").
-No uses formato Markdown, no pongas asteriscos (**), ni negritas, ni encabezados.
-Cada línea debe cubrir uno de estos puntos:
-- Horarios o días pico
-- Servicio más demandado
-- Tasa o cantidad de cancelaciones
-- Una recomendación accionable corta
+Devolvé un resumen ejecutivo ultra conciso en español rioplatense con ortografía y tildes correctas, usando exactamente 4 líneas.
+Reglas obligatorias:
+- No uses Markdown, asteriscos (**), negritas ni encabezados.
+- Usá porcentajes numéricos con símbolo (ej: 100%, no "cien por ciento").
+- Respetá los nombres y símbolos exactos de los servicios (ej: "Corte + Barba Premium", no "Corte mas Barba").
+- Respetá exactamente estos 4 encabezados de línea:
+
+• Horarios o días pico: ...
+• Servicio más demandado: ...
+• Cancelaciones: ...
+• Recomendación: ...
 """
 
     try:
