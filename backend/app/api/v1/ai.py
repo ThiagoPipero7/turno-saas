@@ -76,9 +76,10 @@ Profesionales disponibles: {json.dumps(profs_ctx, ensure_ascii=False)}
 El usuario escribió: "{payload.prompt}"
 
 Reglas para "message":
-- Escribí una breve confirmación en español rioplatense con ortografía y tildes correctas.
+- Escribí una breve confirmación en español con tono cordial, profesional y neutro (no uses "che", "fijate" ni expresiones informales).
+- Usá ortografía y tildes correctas.
 - Mencioná el nombre exacto del servicio y el nombre y apellido del profesional junto con su especialidad (ej: "Lucas Gómez (Master Barber)").
-- Aclará que autocompletaste el formulario (no digas "te agendé" ni "ya quedó reservado"), invitando al usuario a elegir el horario disponible y presionar "Confirmar Turno".
+- Aclará que autocompletaste el formulario (no digas "te agendé" ni "ya quedó reservado"), invitando al usuario a seleccionar el horario disponible y presionar "Confirmar Turno".
 
 Devolvé ÚNICAMENTE un JSON válido con esta estructura exacta:
 {{
