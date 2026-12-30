@@ -1,5 +1,6 @@
 import json
-from datetime import date
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, status
 from google import genai
 from google.genai import types
@@ -66,9 +67,9 @@ def parse_booking_prompt(
         for p, full_name in professionals
     ]
 
-    today_str = date.today().isoformat()
+    today_str = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date().isoformat()
     prompt = f"""
-Sos un asistente de reservas de turnos para una barbería. Hoy es {today_str}.
+Sos un asistente de reservas de turnos para una barbería. Hoy es {today_str} (hora de Argentina).
 Servicios disponibles: {json.dumps(services_ctx, ensure_ascii=False)}
 Profesionales disponibles: {json.dumps(profs_ctx, ensure_ascii=False)}
 
@@ -77,6 +78,7 @@ El usuario escribió: "{payload.prompt}"
 Reglas para "message":
 - Escribí una breve confirmación en español rioplatense con ortografía y tildes correctas.
 - Mencioná el nombre exacto del servicio y el nombre y apellido del profesional junto con su especialidad (ej: "Lucas Gómez (Master Barber)").
+- Aclará que autocompletaste el formulario (no digas "te agendé" ni "ya quedó reservado"), invitando al usuario a elegir el horario disponible y presionar "Confirmar Turno".
 
 Devolvé ÚNICAMENTE un JSON válido con esta estructura exacta:
 {{
